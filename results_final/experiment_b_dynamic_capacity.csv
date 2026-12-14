@@ -1,0 +1,2 @@
+Model,Hit Ratio (%),Miss Ratio (%),Total Hits,Total Misses,DB Requests,Avg Response Time (ms),Avg Memory Util (%),Peak Memory Util (%),Admissions,Evictions,Bypassed,Avg Capacity (MB),Min Capacity (MB),Max Capacity (MB),Runtime (s)
+Enhanced Double-DQN (Dynamic),13.35,86.65,6675,43325,43325,119.76,93.4,100.0,43242,43257,83,115.2,95.0,135.0,3.2

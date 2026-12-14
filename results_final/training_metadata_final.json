@@ -1,0 +1,62 @@
+{
+  "standard_dqn": {
+    "model_name": "Standard DQN",
+    "status": "COMPLETED",
+    "dataset": "Wikimedia 2019 CDN Text Trace (cache-t-00.gz)",
+    "episodes_completed": 4,
+    "requests_per_episode": 150000,
+    "total_requests_processed": 600000,
+    "total_transitions": 12000,
+    "optimizer_updates": 5968,
+    "replay_buffer_size": 12000,
+    "replay_buffer_capacity": 20000,
+    "batch_size": 64,
+    "learning_rate": 0.0008,
+    "gamma": 0.96,
+    "initial_epsilon": 1.0,
+    "final_epsilon": 0.05,
+    "epsilon_min": 0.05,
+    "epsilon_decay": 0.997,
+    "state_dim": 6,
+    "action_dim": 3,
+    "hidden_layers": [
+      64,
+      64
+    ],
+    "train_mean_rps": 133.81,
+    "low_rps_thresh": 133.03,
+    "high_rps_thresh": 134.48,
+    "training_duration_sec": 40.43,
+    "saved_model_path": "/content/results_final/standard_dqn_final.pth"
+  },
+  "enhanced_dqn": {
+    "model_name": "Enhanced Double-DQN",
+    "status": "COMPLETED",
+    "dataset": "Wikimedia 2019 CDN Text Trace (cache-t-00.gz)",
+    "episodes_completed": 4,
+    "requests_per_episode": 150000,
+    "total_requests_processed": 600000,
+    "total_transitions": 12000,
+    "optimizer_updates": 5968,
+    "replay_buffer_size": 12000,
+    "replay_buffer_capacity": 20000,
+    "batch_size": 64,
+    "learning_rate": 0.0008,
+    "gamma": 0.96,
+    "initial_epsilon": 1.0,
+    "final_epsilon": 0.05,
+    "epsilon_min": 0.05,
+    "epsilon_decay": 0.997,
+    "state_dim": 8,
+    "action_dim": 3,
+    "hidden_layers": [
+      64,
+      64
+    ],
+    "train_mean_rps": 133.81,
+    "low_rps_thresh": 133.03,
+    "high_rps_thresh": 134.48,
+    "training_duration_sec": 30.9,
+    "saved_model_path": "/content/results_final/enhanced_dqn_final.pth"
+  }
+}

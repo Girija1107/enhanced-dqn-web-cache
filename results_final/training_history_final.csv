@@ -1,0 +1,9 @@
+model,episode,total_reward,avg_loss,epsilon,transitions_so_far,optimizer_updates
+Standard DQN,1,2753.6,0.1194,0.05,3000,1468
+Standard DQN,2,2698.4,0.1521,0.05,6000,2968
+Standard DQN,3,2672.2,0.1614,0.05,9000,4468
+Standard DQN,4,2674.2,0.1651,0.05,12000,5968
+Enhanced Double-DQN,1,5675.75,0.3761,0.05,3000,1468
+Enhanced Double-DQN,2,5688.71,0.4661,0.05,6000,2968
+Enhanced Double-DQN,3,5688.32,0.4703,0.05,9000,4468
+Enhanced Double-DQN,4,5681.81,0.4679,0.05,12000,5968
