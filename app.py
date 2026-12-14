@@ -42,7 +42,6 @@ ACTION_INFO = {
 }
 
 
-# --- EXACT PYTORCH ARCHITECTURE MATCHING enhanced_dqn_final.pth ---
 class QNetwork(nn.Module):
     def __init__(self, state_dim: int = 8, action_dim: int = 3):
         super().__init__()
@@ -61,7 +60,7 @@ class QNetwork(nn.Module):
 
 @st.cache_resource
 def load_trained_models():
-    """Loads the real saved PyTorch Double-DQN and Ridge Regression predictor."""
+    """Loads the saved PyTorch Double-DQN and Ridge Regression predictor."""
     dqn_net = QNetwork(state_dim=8, action_dim=3)
     dqn_loaded = False
     if os.path.exists(MODEL_PATH):
@@ -113,22 +112,22 @@ def generate_catalog(n_products: int = 120):
     return products
 
 
-PRODUCTS = generate_catalog(120)
-@st.cache_data
 def load_wikimedia_sample():
-    path = os.path.join(RESULTS_DIR, "wikimedia_sample_500.csv")
-    if os.path.exists(path):
-        return pd.read_csv(path)
+    for path in [os.path.join(RESULTS_DIR, "wikimedia_sample_500.csv"), "wikimedia_sample_500.csv"]:
+        if os.path.exists(path):
+            return pd.read_csv(path)
     return None
 
+
+PRODUCTS = generate_catalog(120)
 WIKI_SAMPLE = load_wikimedia_sample()
 
 
 class LiveDQNCacheServer:
     """
-    Live Web Cache Engine powered by the saved Double-DQN (.pth) and Ridge Regression (.pkl).
-    Storefront capacity is scaled 1:100 from the 95-135 MB experiment (950-1350 KB)
-    so 120 simulated products visibly trigger admissions, GDSF evictions, and dynamic resizing.
+    Live Web Cache Engine powered by Double-DQN (.pth) and Ridge Regression (.pkl).
+    Capacity is scaled 1:100 from 95-135 MB (950-1350 KB) so admissions,
+    GDSF evictions, and dynamic resizing are clearly observable in interactive mode.
     """
     def __init__(self, dqn_net, ridge_model, meta):
         self.dqn_net = dqn_net
@@ -244,7 +243,7 @@ class LiveDQNCacheServer:
         hr = sum(self.win_hits) / n
         lat_saved_norm = min((sum(self.win_saved) / n) / 50.0, 1.0)
         mem_weight = 0.25 if self.predicted_rps <= self.low_thresh else (0.04 if self.predicted_rps >= self.high_thresh else 0.10)
-        cap_mb_equiv = self.capacity_kb / 10.0  # 950-1350 KB -> 95-135 MB scale
+        cap_mb_equiv = self.capacity_kb / 10.0
         mem_cost = mem_weight * ((cap_mb_equiv - 95.0) / 40.0)
         return round(float((15.0 * hr) + (2.0 * lat_saved_norm) - mem_cost), 3)
 
@@ -306,7 +305,7 @@ class LiveDQNCacheServer:
             self.cache.move_to_end(pid)
             self.cache[pid]["priority"] = prio
             self.cache[pid]["hits"] += 1
-            outcome = f"CACHE HIT — Kept in RAM (1.5 ms)"
+            outcome = "CACHE HIT — Kept in RAM (1.5 ms)"
         else:
             is_hit = False
             latency_ms = db_ms
@@ -345,22 +344,22 @@ class LiveDQNCacheServer:
         total_reqs = self.hits + self.misses
         hr_pct = (self.hits / total_reqs) * 100.0
         self.last_walkthrough = {
-            "1. User Request": f"{pid} — {prod['name']} ({size_kb} KB, est. DB latency {db_ms} ms)",
-            "2. Traffic Monitoring": f"Observed storefront rate: {self.current_rps:.1f} req/s (Simulated input)",
-            "3. Traffic Prediction": f"Ridge Regression predicted {self.predicted_rps:.1f} req/s → Level: {self.traffic_level}",
-            "4. Priority Calculation": f"GDSF Priority Score = {prio:.3f} (Freq: {self.freq[pid]}, Size: {size_kb} KB)",
-            "5. DQN Action Selection": f"{ACTION_INFO[action]['name']} | Q-values: {self.last_q_values}",
+            "1. Request": f"{pid} — {prod['name']} ({size_kb} KB, DB {db_ms} ms)",
+            "2. Traffic Monitor": f"Observed: {self.current_rps:.1f} req/s",
+            "3. Ridge Prediction": f"Predicted: {self.predicted_rps:.1f} req/s ({self.traffic_level})",
+            "4. GDSF Priority": f"Score = {prio:.3f} (Freq: {self.freq[pid]})",
+            "5. DQN Action": f"{ACTION_INFO[action]['name']} | Q={self.last_q_values}",
             "6. Cache Decision": f"{outcome} | Evicted: {', '.join(evicted_items) if evicted_items else 'None'}",
-            "7. Adaptive Reward": f"Window Reward = {self.last_reward:.3f} (Balances Hit Ratio + Latency Saved − Memory Cost)",
-            "8. Performance Update": f"Hit Ratio: {hr_pct:.1f}% ({self.hits}H / {self.misses}M) | Cache: {self.used_kb:.0f}/{self.capacity_kb:.0f} KB",
+            "7. Adaptive Reward": f"Reward = {self.last_reward:.3f}",
+            "8. Metrics Update": f"Hit Ratio: {hr_pct:.1f}% | Cache: {self.used_kb:.0f}/{self.capacity_kb:.0f} KB",
             "why": ACTION_INFO[action]["why"]
         }
 
         event = {
             "time": time.strftime("%H:%M:%S"),
-            "product": f"{pid} - {prod['name']}",
-            "cache_hit": is_hit,
-            "dqn_action": f"Action {action}",
+            "item": f"{pid} - {prod['name']}",
+            "hit": is_hit,
+            "action": f"Action {action}",
             "q_values": str(self.last_q_values),
             "outcome": outcome,
             "latency_ms": latency_ms,
@@ -374,13 +373,15 @@ class LiveDQNCacheServer:
         return event
 
 
-# --- INITIALIZE REAL MODELS ---
+# --- INITIALIZE MODELS ---
 dqn_net, dqn_loaded, ridge_model, ridge_loaded, meta = load_trained_models()
 
 if "server" not in st.session_state:
     st.session_state.server = LiveDQNCacheServer(dqn_net, ridge_model, meta)
 if "last_event" not in st.session_state:
     st.session_state.last_event = None
+if "wiki_idx" not in st.session_state:
+    st.session_state.wiki_idx = 0
 
 st.title("⚡ Intelligent Web Cache Manager")
 st.caption("Enhanced Double-DQN & Ridge Traffic Prediction • Evaluated on Wikimedia 2019 CDN")
@@ -394,18 +395,13 @@ tab1, tab2, tab3 = st.tabs([
     "📊 Training & Benchmarks"
 ])
 
-# ==============================================================================
-# TAB 1: LIVE CACHE MONITOR & WALKTHROUGH
-# ==============================================================================
 with tab1:
     server = st.session_state.server
     st.caption(
-        "Demo Mode: Storefront requests, traffic input, and latencies are simulated. "
-        "DQN actions, Q-values, and traffic predictions are computed live by the trained models."
+        "Demo Note: Storefront items, traffic slider, and latencies are simulated. "
+        "'Replay 50 Real Wikimedia' uses real rows from Wikimedia 2019 test trace. "
+        "All DQN Q-values and Ridge RPS predictions run live from saved models."
     )
-
-    if "wiki_idx" not in st.session_state:
-        st.session_state.wiki_idx = 0
 
     c1, c2, c3, c4 = st.columns([2.0, 1.3, 1.3, 0.9])
     with c1:
@@ -434,7 +430,7 @@ with tab1:
                 st.session_state.wiki_idx = (start + 50) % len(WIKI_SAMPLE)
                 st.rerun()
             else:
-                st.warning("Add `wikimedia_sample_500.csv` to `results_final/`.")
+                st.warning("wikimedia_sample_500.csv not found.")
     with c3:
         if st.button("⚡ Simulate 50 Storefront", width="stretch"):
             weights = [8.0 if i < 15 else 1.0 for i in range(len(PRODUCTS))]
@@ -485,11 +481,11 @@ with tab1:
                 st.markdown(f"**{k}:** {v}")
         st.info(f"**Why this action:** {wt['why']}")
     else:
-        st.caption("Click any product below or press **Simulate 50 Requests** to trace a request.")
+        st.caption("Click **Replay 50 Real Wikimedia**, **Simulate 50 Storefront**, or any product below.")
 
     st.divider()
 
-    st.subheader("Storefront (120 Products)")
+    st.subheader("Storefront (120 Simulated Products)")
     f1, f2, f3 = st.columns([2, 1.5, 1])
     with f1:
         search_q = st.text_input("Search product:", "")
@@ -514,6 +510,8 @@ with tab1:
                     st.session_state.last_event = server.request_product(prod)
                     st.rerun()
 
+    st.divider()
+
     c_left, c_right = st.columns(2)
     with c_left:
         st.subheader(f"📦 Cached Items ({len(server.cache)})")
@@ -528,12 +526,9 @@ with tab1:
         else:
             st.info("No requests yet.")
 
-# ==============================================================================
-# TAB 2: TRAFFIC PREDICTION & DYNAMIC RESIZING
-# ==============================================================================
 with tab2:
     server = st.session_state.server
-    st.subheader("Live Capacity History (Demo)")
+    st.subheader("Live Capacity History")
     r1, r2, r3, r4 = st.columns(4)
     r1.metric("Current Capacity", f"{server.capacity_kb:.0f} KB")
     r2.metric("Min / Max", "950 / 1350 KB")
@@ -570,9 +565,6 @@ with tab2:
             dyn_ts = ts_df[ts_df["model"] == "Enhanced Double-DQN (Dynamic)"]
             st.plotly_chart(px.area(dyn_ts, x="step", y="capacity_mb", title="Dynamic Cache Capacity (95–135 MB)"), width="stretch")
 
-# ==============================================================================
-# TAB 3: MODEL TRAINING & BENCHMARKS
-# ==============================================================================
 with tab3:
     enh_meta = meta.get("enhanced_dqn", {})
     st.subheader("Training Summary")
