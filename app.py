@@ -590,4 +590,4 @@ with tab3:
             with l1:
                 st.plotly_chart(px.line(ts_df, x="step", y="avg_latency_ms", color="model", title="Avg Response Time (ms)"), width="stretch")
             with l2:
-                st.plotly_chart(px.line(ts_df, x="step", y="memory_util_pct", color="model", title="Memory Utilization (%)"), width="stretch")s
+                st.plotly_chart(px.line(ts_df, x="step", y="memory_util_pct", color="model", title="Memory Utilization (%)"), width="stretch")
