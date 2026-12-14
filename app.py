@@ -114,6 +114,14 @@ def generate_catalog(n_products: int = 120):
 
 
 PRODUCTS = generate_catalog(120)
+@st.cache_data
+def load_wikimedia_sample():
+    path = os.path.join(RESULTS_DIR, "wikimedia_sample_500.csv")
+    if os.path.exists(path):
+        return pd.read_csv(path)
+    return None
+
+WIKI_SAMPLE = load_wikimedia_sample()
 
 
 class LiveDQNCacheServer:
@@ -396,26 +404,50 @@ with tab1:
         "DQN actions, Q-values, and traffic predictions are computed live by the trained models."
     )
 
-    c1, c2, c3 = st.columns([2.5, 1.3, 1])
+    if "wiki_idx" not in st.session_state:
+        st.session_state.wiki_idx = 0
+
+    c1, c2, c3, c4 = st.columns([2.0, 1.3, 1.3, 0.9])
     with c1:
         sim_rps = st.slider(
-            "Simulated Traffic (req/s):",
+            "Traffic Input (req/s):",
             min_value=70.0, max_value=190.0, value=float(server.current_rps), step=2.0
         )
         if sim_rps != server.current_rps:
             server.update_observed_traffic(sim_rps)
     with c2:
-        if st.button("⚡ Simulate 50 Requests", width="stretch"):
+        if st.button("🌐 Replay 50 Real Wikimedia", width="stretch"):
+            if WIKI_SAMPLE is not None and len(WIKI_SAMPLE) > 0:
+                start = st.session_state.wiki_idx
+                for i in range(50):
+                    row = WIKI_SAMPLE.iloc[(start + i) % len(WIKI_SAMPLE)]
+                    ts_rps = float((WIKI_SAMPLE["timestamp"] == row["timestamp"]).sum()) * 10.0
+                    server.update_observed_traffic(max(70.0, min(190.0, ts_rps if ts_rps > 70 else sim_rps)))
+                    wiki_item = {
+                        "id": f"WM-{str(int(row['item_id']))[-6:]}",
+                        "name": f"Wikimedia Page #{str(int(row['item_id']))[-6:]}",
+                        "category": "Wikimedia CDN",
+                        "size_kb": float(row["size_kb"]),
+                        "db_ms": float(row["ttfb_ms"])
+                    }
+                    st.session_state.last_event = server.request_product(wiki_item)
+                st.session_state.wiki_idx = (start + 50) % len(WIKI_SAMPLE)
+                st.rerun()
+            else:
+                st.warning("Add `wikimedia_sample_500.csv` to `results_final/`.")
+    with c3:
+        if st.button("⚡ Simulate 50 Storefront", width="stretch"):
             weights = [8.0 if i < 15 else 1.0 for i in range(len(PRODUCTS))]
             for _ in range(50):
                 server.update_observed_traffic(max(70.0, sim_rps + random.uniform(-6.0, 6.0)))
                 chosen = random.choices(PRODUCTS, weights=weights, k=1)[0]
                 st.session_state.last_event = server.request_product(chosen)
             st.rerun()
-    with c3:
-        if st.button("🔄 Reset Cache", width="stretch"):
+    with c4:
+        if st.button("🔄 Reset", width="stretch"):
             st.session_state.server = LiveDQNCacheServer(dqn_net, ridge_model, meta)
             st.session_state.last_event = None
+            st.session_state.wiki_idx = 0
             st.rerun()
 
     st.subheader("Live Cache Metrics")
