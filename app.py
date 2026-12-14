@@ -374,42 +374,32 @@ if "server" not in st.session_state:
 if "last_event" not in st.session_state:
     st.session_state.last_event = None
 
-st.title("⚡ Enhanced Double-DQN Intelligent Web Cache Management")
-st.caption("Real PyTorch Double-DQN & Ridge Regression Inference | Evaluated on Wikimedia 2019 CDN Traces")
+st.title("⚡ Intelligent Web Cache Manager")
+st.caption("Enhanced Double-DQN & Ridge Traffic Prediction • Evaluated on Wikimedia 2019 CDN")
 
-s1, s2 = st.columns(2)
-with s1:
-    if dqn_loaded:
-        st.success(f"Double-DQN Loaded: `{MODEL_PATH}` (8-D State → 3 Actions)")
-    else:
-        st.error(f"Missing `{MODEL_PATH}`")
-with s2:
-    if ridge_loaded:
-        st.success(f"Ridge Predictor Loaded: `{TRAFFIC_MODEL_PATH}`")
-    else:
-        st.error(f"Missing `{TRAFFIC_MODEL_PATH}`")
+if not dqn_loaded or not ridge_loaded:
+    st.error("Model files missing in `results_final/`.")
 
 tab1, tab2, tab3 = st.tabs([
-    "🛒 1. Live Cache Monitor & Walkthrough",
-    "📈 2. Traffic Prediction & Dynamic Resizing",
-    "📊 3. Model Training & Evaluation"
+    "🛒 Live Cache",
+    "📈 Traffic & Resizing",
+    "📊 Training & Benchmarks"
 ])
 
 # ==============================================================================
-# TAB 1: SECTION 1 (LIVE CACHE) + SECTION 2 (WALKTHROUGH) + SECTION 3 (DQN)
+# TAB 1: LIVE CACHE MONITOR & WALKTHROUGH
 # ==============================================================================
 with tab1:
     server = st.session_state.server
-    st.info(
-        "**Simulation Notice:** Storefront clicks, traffic slider (req/s), response times (1.5 ms RAM / 110–280 ms DB), "
-        "and scaled capacity (950–1350 KB = 1:100 of 95–135 MB) are **simulated** for interactive demonstration. "
-        "All **DQN Q-values** and **Ridge RPS predictions** are computed live by the real saved models."
+    st.caption(
+        "Demo Mode: Storefront requests, traffic input, and latencies are simulated. "
+        "DQN actions, Q-values, and traffic predictions are computed live by the trained models."
     )
 
     c1, c2, c3 = st.columns([2.5, 1.3, 1])
     with c1:
         sim_rps = st.slider(
-            "Simulated Observed Traffic (req/s) fed into Ridge Predictor:",
+            "Simulated Traffic (req/s):",
             min_value=70.0, max_value=190.0, value=float(server.current_rps), step=2.0
         )
         if sim_rps != server.current_rps:
@@ -428,32 +418,29 @@ with tab1:
             st.session_state.last_event = None
             st.rerun()
 
-    # Section 1: Live Cache Monitoring
-    st.subheader("Section 1 — Live Cache Monitoring")
+    st.subheader("Live Cache Metrics")
     total_reqs = server.hits + server.misses
     hit_ratio = (server.hits / total_reqs * 100.0) if total_reqs > 0 else 0.0
     avg_lat = (server.total_latency / total_reqs) if total_reqs > 0 else 0.0
     mem_pct = (server.used_kb / server.capacity_kb * 100.0) if server.capacity_kb > 0 else 0.0
 
     k1, k2, k3, k4, k5, k6 = st.columns(6)
-    k1.metric("Total Requests", f"{total_reqs}")
+    k1.metric("Requests", f"{total_reqs}")
     k2.metric("Hits / Misses", f"{server.hits} / {server.misses}")
-    k3.metric("Cache Hit Ratio", f"{hit_ratio:.1f}%")
-    k4.metric("DB Requests", f"{server.db_requests}")
-    k5.metric("Avg Est. Latency", f"{avg_lat:.1f} ms")
-    k6.metric("Memory Util", f"{mem_pct:.1f}%", f"{server.used_kb:.0f}/{server.capacity_kb:.0f} KB")
+    k3.metric("Hit Ratio", f"{hit_ratio:.1f}%")
+    k4.metric("DB Calls", f"{server.db_requests}")
+    k5.metric("Avg Latency", f"{avg_lat:.1f} ms")
+    k6.metric("Memory Used", f"{mem_pct:.1f}%", f"{server.used_kb:.0f}/{server.capacity_kb:.0f} KB")
 
-    # Section 3: DQN Decision Monitoring
-    st.subheader("Section 3 — DQN Decision Monitoring")
+    st.subheader("AI Decision Monitor")
     d1, d2, d3, d4, d5 = st.columns(5)
-    d1.metric("Selected Action", f"Action {server.last_action}")
+    d1.metric("DQN Action", f"Action {server.last_action}")
     d2.metric("Q-Values [A0, A1, A2]", f"{server.last_q_values}")
-    d3.metric("GDSF Priority", f"{server.last_priority:.3f}")
+    d3.metric("Priority Score", f"{server.last_priority:.3f}")
     d4.metric("Adaptive Reward", f"{server.last_reward:.3f}")
-    d5.metric("Dynamic Capacity", f"{server.capacity_kb:.0f} KB", server.traffic_level)
+    d5.metric("Cache Capacity", f"{server.capacity_kb:.0f} KB", server.traffic_level)
 
-    # Section 2: Step-by-Step Request Walkthrough
-    st.subheader("Section 2 — Step-by-Step Request Walkthrough")
+    st.subheader("Last Request Walkthrough")
     if server.last_walkthrough:
         wt = server.last_walkthrough
         w_left, w_right = st.columns(2)
@@ -464,17 +451,16 @@ with tab1:
         with w_right:
             for k, v in steps_list[4:]:
                 st.markdown(f"**{k}:** {v}")
-        st.success(f"**Why this action was taken:** {wt['why']}")
+        st.info(f"**Why this action:** {wt['why']}")
     else:
-        st.caption("Click any product below or press **Simulate 50 Requests** to see the 8-step request walkthrough.")
+        st.caption("Click any product below or press **Simulate 50 Requests** to trace a request.")
 
     st.divider()
 
-    # Interactive 120-Product Storefront
-    st.subheader("Interactive Storefront (120 Simulated Products)")
+    st.subheader("Storefront (120 Products)")
     f1, f2, f3 = st.columns([2, 1.5, 1])
     with f1:
-        search_q = st.text_input("Search product by name or ID:", "")
+        search_q = st.text_input("Search product:", "")
     with f2:
         cats = ["All"] + sorted(list({p["category"] for p in PRODUCTS}))
         sel_cat = st.selectbox("Category:", cats)
@@ -486,45 +472,45 @@ with tab1:
     page_items = filtered[(page - 1) * 12 : page * 12]
     cols = st.columns(4)
     for idx, prod in enumerate(page_items):
-        badge = "🟢 In Cache (`True`)" if prod["id"] in server.cache else "⚪ Not Cached (`False`)"
+        badge = "🟢 Cached" if prod["id"] in server.cache else "⚪ Not Cached"
         with cols[idx % 4]:
             with st.container(border=True):
                 st.markdown(f"**{prod['id']} — {prod['name']}**")
                 st.caption(f"{prod['category']} • {prod['price']} • {prod['size_kb']} KB")
-                st.markdown(f"**Cached:** {badge}")
-                if st.button("Open Product", key=f"btn_{prod['id']}", width="stretch"):
+                st.markdown(badge)
+                if st.button("Open", key=f"btn_{prod['id']}", width="stretch"):
                     st.session_state.last_event = server.request_product(prod)
                     st.rerun()
 
     c_left, c_right = st.columns(2)
     with c_left:
-        st.subheader(f"📦 Current Cache Memory ({len(server.cache)} items)")
+        st.subheader(f"📦 Cached Items ({len(server.cache)})")
         if server.cache:
             st.dataframe(pd.DataFrame(server.cache.values()).sort_values(by="priority", ascending=False), width="stretch", hide_index=True)
         else:
             st.info("Cache is empty.")
     with c_right:
-        st.subheader("📜 Live DQN Decision & Eviction Log")
+        st.subheader("📜 Decision Log")
         if server.logs:
             st.dataframe(pd.DataFrame(server.logs[:20]), width="stretch", hide_index=True)
         else:
-            st.info("No requests logged yet.")
+            st.info("No requests yet.")
 
 # ==============================================================================
-# TAB 2: SECTION 4 — TRAFFIC PREDICTION & DYNAMIC RESIZING
+# TAB 2: TRAFFIC PREDICTION & DYNAMIC RESIZING
 # ==============================================================================
 with tab2:
     server = st.session_state.server
-    st.subheader("Section 4A — Live Storefront Capacity & Resize History (Simulated Demo)")
+    st.subheader("Live Capacity History (Demo)")
     r1, r2, r3, r4 = st.columns(4)
     r1.metric("Current Capacity", f"{server.capacity_kb:.0f} KB")
-    r2.metric("Min / Max Bounds", "950 KB / 1350 KB")
-    r3.metric("Ridge Predicted RPS", f"{server.predicted_rps:.1f} req/s", server.traffic_level)
-    r4.metric("Live Pred. Error", f"{server.prediction_error:+.1f} req/s")
+    r2.metric("Min / Max", "950 / 1350 KB")
+    r3.metric("Predicted Traffic", f"{server.predicted_rps:.1f} req/s", server.traffic_level)
+    r4.metric("Prediction Error", f"{server.prediction_error:+.1f} req/s")
     st.dataframe(pd.DataFrame(server.capacity_history), width="stretch", hide_index=True)
 
     st.divider()
-    st.subheader("Section 4B — Real Wikimedia 2019 Test Trace: Traffic Prediction & Elastic Resizing")
+    st.subheader("Wikimedia Test Trace: Traffic & Resizing")
     pred_path = os.path.join(RESULTS_DIR, "test_traffic_predictions_final.csv")
     if os.path.exists(pred_path):
         pred_df = pd.read_csv(pred_path)
@@ -536,37 +522,35 @@ with tab2:
         p1.metric("MAE", f"{mae:.2f} req/s")
         p2.metric("RMSE", f"{rmse:.2f} req/s")
         p3.metric("MAPE", f"{mape:.2f}%")
-        p4.metric("Forecast Accuracy", f"{100.0 - mape:.2f}%")
+        p4.metric("Accuracy", f"{100.0 - mape:.2f}%")
 
         fig_p = go.Figure()
-        fig_p.add_trace(go.Scatter(x=pred_df["timestamp"], y=pred_df["actual_rps"], mode="lines", name="Actual RPS"))
-        fig_p.add_trace(go.Scatter(x=pred_df["timestamp"], y=pred_df["predicted_rps"], mode="lines", name="Predicted RPS"))
-        fig_p.update_layout(title="Actual vs. Predicted Traffic (Unseen Wikimedia Test Trace)", xaxis_title="Time (s)", yaxis_title="Requests / Sec")
+        fig_p.add_trace(go.Scatter(x=pred_df["timestamp"], y=pred_df["actual_rps"], mode="lines", name="Actual"))
+        fig_p.add_trace(go.Scatter(x=pred_df["timestamp"], y=pred_df["predicted_rps"], mode="lines", name="Predicted"))
+        fig_p.update_layout(title="Actual vs. Predicted Traffic", xaxis_title="Time (s)", yaxis_title="Requests / Sec")
         st.plotly_chart(fig_p, width="stretch")
 
-        st.plotly_chart(px.line(pred_df, x="timestamp", y="prediction_error", title="Prediction Error (Actual − Predicted RPS)"), width="stretch")
+        st.plotly_chart(px.line(pred_df, x="timestamp", y="prediction_error", title="Prediction Error (Actual − Predicted)"), width="stretch")
 
         ts_path = os.path.join(RESULTS_DIR, "all_models_timeseries_final.csv")
         if os.path.exists(ts_path):
             ts_df = pd.read_csv(ts_path)
             dyn_ts = ts_df[ts_df["model"] == "Enhanced Double-DQN (Dynamic)"]
-            st.plotly_chart(px.area(dyn_ts, x="step", y="capacity_mb", title="Experiment B: Dynamic Cache Capacity (95–135 MB) Over 50k Unseen Requests"), width="stretch")
-    else:
-        st.warning(f"Missing `{pred_path}`.")
+            st.plotly_chart(px.area(dyn_ts, x="step", y="capacity_mb", title="Dynamic Cache Capacity (95–135 MB)"), width="stretch")
 
 # ==============================================================================
-# TAB 3: SECTION 5 — MODEL TRAINING & BENCHMARK EVALUATION
+# TAB 3: MODEL TRAINING & BENCHMARKS
 # ==============================================================================
 with tab3:
     enh_meta = meta.get("enhanced_dqn", {})
-    st.subheader("Section 5 — Model Training Telemetry & Configuration (Wikimedia 2019 Trace)")
+    st.subheader("Training Summary")
     m1, m2, m3, m4, m5, m6 = st.columns(6)
     m1.metric("Status", enh_meta.get("status", "N/A"))
     m2.metric("Episodes", enh_meta.get("episodes_completed", "N/A"))
-    m3.metric("Requests Trained", f"{enh_meta.get('total_requests_processed', 0):,}")
-    m4.metric("Optimizer Updates", f"{enh_meta.get('optimizer_updates', 0):,}")
-    m5.metric("Replay Buffer", f"{enh_meta.get('replay_buffer_size', 0):,} / {enh_meta.get('replay_buffer_capacity', 20000):,}")
-    m6.metric("Final Epsilon (ε)", enh_meta.get("final_epsilon", "N/A"))
+    m3.metric("Requests", f"{enh_meta.get('total_requests_processed', 0):,}")
+    m4.metric("Updates", f"{enh_meta.get('optimizer_updates', 0):,}")
+    m5.metric("Replay Buffer", f"{enh_meta.get('replay_buffer_size', 0):,}")
+    m6.metric("Final Epsilon", enh_meta.get("final_epsilon", "N/A"))
 
     hist_path = os.path.join(RESULTS_DIR, "training_history_final.csv")
     if os.path.exists(hist_path):
@@ -575,7 +559,7 @@ with tab3:
         with g_l:
             st.plotly_chart(px.line(hist_df, x="episode", y="total_reward", color="model", markers=True, title="Episode Reward"), width="stretch")
         with g_m:
-            st.plotly_chart(px.line(hist_df, x="episode", y="avg_loss", color="model", markers=True, title="Smooth L1 Loss"), width="stretch")
+            st.plotly_chart(px.line(hist_df, x="episode", y="avg_loss", color="model", markers=True, title="Training Loss"), width="stretch")
         with g_r:
             st.plotly_chart(px.line(hist_df, x="episode", y="epsilon", color="model", markers=True, title="Epsilon Decay"), width="stretch")
 
@@ -587,25 +571,23 @@ with tab3:
         exp_a = pd.read_csv(exp_a_path)
         exp_b = pd.read_csv(exp_b_path)
 
-        st.subheader("Experiment A: Fair Equal-Memory Comparison (Strictly 100 MB)")
+        st.subheader("Experiment A: Equal Memory (100 MB)")
         st.dataframe(exp_a, width="stretch", hide_index=True)
 
-        st.subheader("Experiment B: Dynamic-Capacity Evaluation (95–135 MB)")
+        st.subheader("Experiment B: Dynamic Capacity (95–135 MB)")
         st.dataframe(exp_b, width="stretch", hide_index=True)
 
         combined = pd.concat([exp_a, exp_b], ignore_index=True)
         b1, b2 = st.columns(2)
         with b1:
-            st.plotly_chart(px.bar(combined, x="Model", y="Hit Ratio (%)", color="Model", text="Hit Ratio (%)", title="Hit Ratio (%) — Higher is Better"), width="stretch")
+            st.plotly_chart(px.bar(combined, x="Model", y="Hit Ratio (%)", color="Model", text="Hit Ratio (%)", title="Hit Ratio (%)"), width="stretch")
         with b2:
-            st.plotly_chart(px.bar(combined, x="Model", y="DB Requests", color="Model", text="DB Requests", title="Backend DB Requests — Lower is Better"), width="stretch")
+            st.plotly_chart(px.bar(combined, x="Model", y="DB Requests", color="Model", text="DB Requests", title="DB Requests"), width="stretch")
 
         if os.path.exists(ts_path):
             ts_df = pd.read_csv(ts_path)
             l1, l2 = st.columns(2)
             with l1:
-                st.plotly_chart(px.line(ts_df, x="step", y="avg_latency_ms", color="model", title="Avg Response Time (ms) Over 50k Test Requests"), width="stretch")
+                st.plotly_chart(px.line(ts_df, x="step", y="avg_latency_ms", color="model", title="Avg Response Time (ms)"), width="stretch")
             with l2:
-                st.plotly_chart(px.line(ts_df, x="step", y="memory_util_pct", color="model", title="Memory Utilization (%) Over 50k Test Requests"), width="stretch")
-    else:
-        st.warning(f"Missing benchmark CSVs in `{RESULTS_DIR}/`.")
+                st.plotly_chart(px.line(ts_df, x="step", y="memory_util_pct", color="model", title="Memory Utilization (%)"), width="stretch")s
